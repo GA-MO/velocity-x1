@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { PerspectiveCamera, Vector3 } from 'three'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_CHOICE } from '../configurator'
 import {
@@ -10,10 +11,11 @@ import {
   type WheelDesign
 } from '../stage'
 import { createDesk, takeOver } from './desk'
+import { pointCamera } from './path'
 import { measureRoom } from './room'
 
 const FRAME = 1 / 60
-const room = measureRoom(1440, 900)
+const room = measureRoom({ width: 1440, height: 900, glass: 900 }, 0)
 let now = 0
 
 function open(choice = DEFAULT_CHOICE) {
@@ -118,6 +120,35 @@ describe('createDesk', () => {
     expect(desk.live).toMatchObject({ exit, turn })
     expect(car.paint.wipe.value).toBe(wipe)
     expect(car.setWheels).not.toHaveBeenCalledWith('split')
+  })
+})
+
+const CORNERS = [-0.98, 0.98].flatMap((x) =>
+  [0.1, 1.05].flatMap((y) => [-2.35, 2.35].map((z) => new Vector3(x, y, z)))
+)
+
+describe('shot', () => {
+  it.each([
+    { name: 'iPhone 17', width: 852, height: 393, panel: 372 },
+    { name: 'iPhone SE', width: 667, height: 375, panel: 330 },
+    { name: 'a small Android phone', width: 740, height: 360, panel: 332 }
+  ])('keeps the car clear of the controls on $name held sideways', ({ width, height, panel }) => {
+    const beside = measureRoom({ width, height, glass: height }, panel)
+    const { desk, run } = open()
+    const { camera: view } = createStageState()
+    for (let turn = 0; turn < 360; turn += 30) {
+      desk.turnTo(turn)
+      run(2)
+      pointCamera(view, desk.shot(beside), beside.aspect)
+      const camera = new PerspectiveCamera(view.fov, beside.aspect, 0.03)
+      camera.position.set(view.x, view.y, view.z)
+      camera.lookAt(view.tx, view.ty, view.tz)
+      camera.projectionMatrix.elements[8] = view.shiftX
+      camera.updateMatrixWorld()
+      const across = CORNERS.map((corner) => ((corner.clone().project(camera).x + 1) / 2) * width)
+      expect(Math.min(...across)).toBeGreaterThan(beside.matte.left)
+      expect(Math.max(...across)).toBeLessThan(width)
+    }
   })
 })
 

@@ -6,7 +6,7 @@ import {
   ShaderMaterial,
   UnsignedInt101111Type,
   Vector2,
-  Vector3,
+  Vector4,
   WebGLRenderTarget,
   type PerspectiveCamera,
   type RenderTargetOptions,
@@ -156,7 +156,12 @@ export function createPost(renderer: WebGLRenderer, samples: number) {
     uTime: { value: 0 },
     uAspect: { value: 1 },
     uFade: { value: 1 },
-    uScrim: { value: new Vector3() },
+    uScrim: { value: new Vector4() },
+    uMatte: { value: new Vector2(0, 1) },
+    uWords: { value: 0 },
+    uBench: { value: new Vector2(0, 0.1) },
+    uAside: { value: 0 },
+    uLogo: { value: new Vector2(0.1, 0.1) },
     uDaylight: { value: 0 }
   }
   const finalPass = pass(
@@ -171,7 +176,12 @@ export function createPost(renderer: WebGLRenderer, samples: number) {
     uniform float uTime;
     uniform float uAspect;
     uniform float uFade;
-    uniform vec3 uScrim;
+    uniform vec4 uScrim;
+    uniform vec2 uMatte;
+    uniform float uWords;
+    uniform vec2 uBench;
+    uniform float uAside;
+    uniform vec2 uLogo;
     uniform float uDaylight;
 
     vec3 sceneAt(vec2 uv) { return texture2D(uScene, min(uv * uShare, uLast)).rgb; }
@@ -212,13 +222,18 @@ export function createPost(renderer: WebGLRenderer, samples: number) {
       color *= 1.0 - smoothstep(0.12, 0.95, radius) * 0.55 * (1.0 - 0.7 * uDaylight);
       float wide = smoothstep(0.8, 1.4, uAspect);
       float left = 1.0 - smoothstep(mix(1.0, 0.16, wide), mix(2.0, 0.62, wide), vUv.x);
-      float low = 1.0 - smoothstep(mix(0.15, 0.16, wide), mix(0.31, 0.56, wide), vUv.y);
-      float bench = 1.0 - smoothstep(mix(0.38, 0.14, wide), mix(0.6, 0.52, wide), vUv.y);
-      float reading = left * max(uScrim.x * low, uScrim.y);
-      float header = mix(0.45, 0.88, uScrim.z * (1.0 - wide));
-      float shadow = (1.0 - 0.9 * (1.0 - smoothstep(0.08, 0.21, vUv.y))) * (1.0 - header * smoothstep(0.84, 1.0, vUv.y));
+      float level = 1.0 - (1.0 - vUv.y - uMatte.x) / uMatte.y;
+      float low = 1.0 - smoothstep(mix(uWords - 0.083, 0.16, wide), mix(uWords + 0.077, 0.56, wide), level);
+      float bench = 1.0 - smoothstep(uBench.x, uBench.y, level);
+      float aside = 1.0 - smoothstep(uAside - 0.04, uAside + 0.14, vUv.x);
+      float reading = max(left * uScrim.x * low, aside * uScrim.y);
+      float header = 0.45 * smoothstep(0.84, 1.0, level);
+      float shadow = (1.0 - 0.9 * (1.0 - smoothstep(0.08, 0.21, level))) * (1.0 - header);
       shadow *= (1.0 - 0.9 * smoothstep(0.0, 0.85, reading)) * (1.0 - 0.86 * uScrim.z * bench);
       color = develop(color) * mix(shadow, 1.0, uDaylight);
+      vec2 logo = 1.0 - smoothstep(uLogo, 3.0 * uLogo, vec2(vUv.x, 1.0 - vUv.y));
+      float glare = max(0.0, 1.0 - 0.18 / max(dot(color, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
+      color *= 1.0 - logo.x * logo.y * uScrim.w * (1.0 - uDaylight) * glare;
       color = pow(color, vec3(1.0 / 2.2));
       color = mix(color, color * color * (3.0 - 2.0 * color), 0.18);
       float dust = grain(gl_FragCoord.xy + fract(uTime) * 311.7) - 0.5;

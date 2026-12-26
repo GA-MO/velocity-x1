@@ -50,6 +50,7 @@ export function buildFilm(state: StageState) {
   film.to(state, { speed: TOP_SPEED, duration: 3.2, ease: 'power2.in' }, 11.4)
   film.to(state.camera, { shake: 0.5, duration: 2 }, 12.6)
   film.to(state, { tail: 1, duration: 1 }, 11)
+  film.to(state.scrims, { logo: 1, duration: 0.6 }, 12)
 
   film.to(state, { speed: 0, duration: 3, ease: out }, 16)
   film.to(state.camera, { shake: 0, duration: 1.6 }, 16)

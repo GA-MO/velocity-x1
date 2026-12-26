@@ -238,18 +238,20 @@ export function createDesk({ car }: Pick<Stage, 'car'>, initial: Choice, still: 
     },
     heading: () => lap(live.turn + yaw),
     dial: () => lap(live.turn + (aim ?? yaw)),
-    shot: ({ isBeside }: Room) => ({
+    shot: ({ aside }: Room) => ({
       ...live,
       turn: live.turn + yaw,
-      shift: live.shift - (isBeside ? 0.38 * (1 - live.dim) : 0),
-      span: (live.span + live.whole * roomForCar(live.turn + yaw, live.away)) * (isBeside ? 1.6 : 1)
+      shift: live.shift - aside * (1 - live.dim),
+      span:
+        (live.span + live.whole * roomForCar(live.turn + yaw, live.away)) *
+        (aside > 0 ? 1.15 / (1 - aside) : 1)
     })
   }
 }
 
 export type Desk = ReturnType<typeof createDesk>
 
-export function takeOver(state: StageState, desk: Desk, { isBeside }: Room, hands: number) {
+export function takeOver(state: StageState, desk: Desk, { aside }: Room, hands: number) {
   const { live } = desk
   const blend = (from: number, to: number) => from + (to - from) * hands
   state.exit = hands > 0.999 ? live.exit : blend(Math.min(state.exit, 80), Math.min(live.exit, 80))
@@ -264,5 +266,6 @@ export function takeOver(state: StageState, desk: Desk, { isBeside }: Room, hand
   const { scrims } = state
   scrims.desk = hands * (1 - live.dim)
   scrims.low = blend(scrims.low, 0.62)
-  scrims.side = isBeside ? scrims.desk : 0
+  const outdoors = Math.max(0, live.exit / OUTDOORS)
+  scrims.side = aside > 0 ? scrims.desk * (1 - 0.5 * outdoors) : 0
 }

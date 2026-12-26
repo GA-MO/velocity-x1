@@ -137,7 +137,7 @@ function Take({ choice, onChoose, onRetake }: FilmProps & { onRetake: () => void
             isAtDesk && 'cursor-grab touch-pan-y active:cursor-grabbing'
           )}
         />
-        <div className='pointer-events-none absolute inset-x-0 top-0 h-glass'>
+        <div data-live='glass' className='pointer-events-none absolute inset-x-0 top-0 h-glass'>
           <div className={cx(phase.kind === 'failed' && 'hidden')}>
             <Captions />
             <p

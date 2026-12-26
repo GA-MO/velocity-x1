@@ -60,7 +60,14 @@ export function createPlayer({ stage, root, track, still, choice, onChange }: Pl
   const state = createStageState()
   const live = createStageState()
   const { canvas } = stage
-  const room = measureRoom(canvas.clientWidth, canvas.clientHeight)
+  const glass = root.querySelector("[data-live='glass']") ?? canvas
+  const tabs = root.querySelector("[data-live='tabs']")
+  const measure = () =>
+    measureRoom(
+      { width: canvas.clientWidth, height: canvas.clientHeight, glass: glass.clientHeight },
+      tabs?.getBoundingClientRect().right ?? 0
+    )
+  const room = measure()
   const film = buildFilm(state)
   const desk = createDesk(stage, choice, still)
   const intro = { boot: 0, fade: 0 }
@@ -187,9 +194,9 @@ export function createPlayer({ stage, root, track, still, choice, onChange }: Pl
   const observer = new ResizeObserver(([entry]) => {
     if (!entry) return
     const { width, height } = entry.contentRect
-    Object.assign(room, measureRoom(width, height))
+    Object.assign(room, measure())
     stage.setTall(isTall(room.aspect))
-    stage.resize(width, height)
+    stage.resize(width, height, room.matte)
     hangSigns(stage, room.aspect)
     const best = stage.sharpest()
     if (still) stage.setSharpness(best)

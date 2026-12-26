@@ -36,11 +36,11 @@
   --font-sans: 'Sofia Sans Variable', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
 
-  --text-headline: clamp(2.75rem, min(7.4vw, 13svh), 8rem);
+  --text-headline: clamp(min(2.75rem, 11.7vw), min(7.4vw, 13svh), 8rem);
   --text-headline--line-height: 0.84;
   --text-numeral: clamp(4.5rem, min(15vw, 26svh), 15rem);
   --text-numeral--line-height: 0.78;
-  --text-row: clamp(2.5rem, min(5.4vw, 10svh), 5.5rem);
+  --text-row: clamp(min(2.5rem, 10.6vw), min(5.4vw, 10svh), 5.5rem);
   --text-row--line-height: 0.86;
 
   --radius-*: initial;

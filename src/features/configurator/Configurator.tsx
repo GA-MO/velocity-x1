@@ -43,7 +43,7 @@ export function Configurator({
       )}
     >
       <div className='absolute inset-x-gutter bottom-20 flex flex-col gap-4 lg:bottom-24 lg:flex-row lg:items-end lg:gap-10 xl:gap-14 short:bottom-2 short:gap-2'>
-        <ul className='pointer-events-auto flex gap-6 lg:flex-col lg:gap-1'>
+        <ul data-live='tabs' className='pointer-events-auto flex w-fit gap-6 lg:flex-col lg:gap-1'>
           {CATEGORIES.map(({ id, label }) => (
             <li key={id}>
               <button
@@ -67,7 +67,7 @@ export function Configurator({
           value={choice[category]}
           onChoose={onChoose}
         />
-        <div className='pointer-events-auto flex flex-wrap items-center gap-x-8 lg:ml-auto lg:flex-col lg:items-end lg:gap-y-1'>
+        <div className='pointer-events-auto flex flex-wrap items-center gap-x-6 max-sm:justify-between sm:gap-x-8 lg:ml-auto lg:flex-col lg:items-end lg:gap-y-1'>
           <Turntable onTurn={onTurn} />
           <Segment
             name='lamps'
@@ -100,7 +100,9 @@ function Blades({ name, value, options, onChoose }: PickProps) {
         {Object.entries(options).map(([id, option]) => (
           <label
             key={id}
-            onPointerEnter={() => setPointed(option.name)}
+            onPointerEnter={({ pointerType }) => {
+              if (pointerType === 'mouse') setPointed(option.name)
+            }}
             onPointerLeave={() => setPointed(null)}
             className='group relative cursor-pointer'
           >

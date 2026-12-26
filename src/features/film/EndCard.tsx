@@ -26,14 +26,14 @@ export function EndCard({ choice, isOpen, onAgain }: EndCardProps) {
       <h2 className='font-display text-headline font-black uppercase italic'>
         Cut. That’s the one.
       </h2>
-      <p className='mt-4 max-w-xl text-xl leading-snug text-pretty lg:text-2xl'>
+      <p className='mt-4 max-w-xl text-xl leading-snug text-pretty lg:text-2xl short:max-w-xs'>
         {paint}, {wheels} wheels, {cabin} inside.
       </p>
       <div className='mt-6 flex flex-wrap gap-4'>
         <Button onClick={onAgain}>Watch it again</Button>
         <CopyLink />
       </div>
-      <p className='mt-6 max-w-md text-sm text-fg-muted'>{DISCLAIMER}</p>
+      <p className='mt-6 max-w-md text-sm text-fg-muted short:max-w-xs'>{DISCLAIMER}</p>
     </section>
   )
 }

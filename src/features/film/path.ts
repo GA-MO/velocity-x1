@@ -109,7 +109,7 @@ export function pointCamera(camera: CameraState, shot: Omit<Shot, 'at'>, aspect:
   camera.tz = shot.z
   const planned = Math.tan((shot.fov * RAD) / 2) * Math.max(1, Math.min(1.35, 1.72 / aspect))
   const needed = shot.span / shot.away / aspect
-  const half = isTall(aspect) ? needed * Math.max(1, aspect / 0.6) : Math.max(planned, needed)
+  const half = isTall(aspect) ? needed * Math.max(1, aspect / 0.5) : Math.max(planned, needed)
   camera.fov = (2 * Math.atan(half)) / RAD
   camera.roll = shot.roll
   camera.shiftX = isTall(aspect) ? 0 : shot.shift

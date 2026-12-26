@@ -42,7 +42,7 @@ export const CUES: Cue[] = [
     hang: {
       at: 21.4,
       wide: { x: 0, y: 0.52, far: 9, size: 0.12, turn: 90 },
-      tall: { x: 0, y: -0.36, size: 0.048, turn: 18, stretch: 1.1 }
+      tall: { x: 0, y: -0.3, size: 0.048, turn: 18, stretch: 1.1 }
     }
   },
   {
@@ -134,7 +134,7 @@ export const CUES: Cue[] = [
     body: 'The canopy tips forward like a jet. Step over the sill and drop in.',
     hang: {
       at: 73,
-      wide: { x: -0.62, y: 0.04, size: 0.14, turn: 165, stretch: 1.35 },
+      wide: { x: -0.62, y: 0.04, size: 0.075, turn: 165, stretch: 1.35 },
       tall: { x: -0.02, y: 0.7, size: 0.042, turn: 165, stretch: 1.5 }
     }
   },

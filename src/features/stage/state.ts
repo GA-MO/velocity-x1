@@ -33,6 +33,7 @@ interface Scrims {
   low: number
   side: number
   desk: number
+  logo: number
 }
 
 export interface StageState {
@@ -109,7 +110,7 @@ export const createStageState = (): StageState => ({
   whirl: 0,
   flap: 0,
   clay: 0,
-  scrims: { low: 0, side: 0, desk: 0 },
+  scrims: { low: 0, side: 0, desk: 0, logo: 0 },
   ghost: 0,
   roll: 0,
   isolate: 0,

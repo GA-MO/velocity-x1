@@ -4,10 +4,11 @@
 @custom-variant short (@media (height < 28rem));
 
 @utility h-glass {
-  height: calc(100svh - env(safe-area-inset-bottom));
+  --home-bar: env(safe-area-max-inset-bottom, env(safe-area-inset-bottom));
+  height: calc(100svh - var(--home-bar));
 
   @variant short {
-    height: calc(100dvh - env(safe-area-inset-bottom));
+    height: calc(100dvh - var(--home-bar));
   }
 }
 

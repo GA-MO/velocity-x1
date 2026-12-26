@@ -15,6 +15,7 @@ import { CAR_LAYER, loadCar, type WheelDesign } from './car'
 import { createFloor } from './floor'
 import { bakeCrust } from './ground'
 import { createHall } from './hall'
+import { fitLens, type Shown } from './lens'
 import { createCounter } from './lettering'
 import type { Finish, Textile } from './materials'
 import { createMeasures } from './measure'
@@ -26,6 +27,15 @@ import { createSkyDome } from './skydome'
 import { TOP_SPEED, type StageState } from './state'
 
 const MOST_PIXELS = 3.7e6
+const LOGO = { width: 120, height: 52 }
+
+export interface Matte {
+  left: number
+  top: number
+  height: number
+  words: number
+  controls: number
+}
 
 export interface Stage {
   canvas: HTMLCanvasElement
@@ -35,7 +45,7 @@ export interface Stage {
     setWheels: (design: WheelDesign) => void
   }
   signs: Pick<Signs, 'place' | 'widthOver'>
-  resize: (width: number, height: number) => void
+  resize: (width: number, height: number, matte?: Matte) => void
   sharpest: () => number
   setSharpness: (ratio: number) => void
   setTall: (isTall: boolean) => void
@@ -113,6 +123,7 @@ export async function createStage({
   let clock = 0
   let rows = 1
   let sharpness = pixelRatio
+  let shown: Shown = { top: 0, height: 1 }
 
   let clockHeight = 2.3
   function setTall(isTall: boolean) {
@@ -131,12 +142,26 @@ export async function createStage({
     rows = post.fill(Math.min(1, ratio / renderer.getPixelRatio()))
   }
 
-  function resize(width: number, height: number) {
+  function resize(
+    width: number,
+    height: number,
+    matte: Matte = { left: 0, top: 0, height, words: height, controls: height }
+  ) {
     renderer.setPixelRatio(Math.min(pixelRatio, Math.sqrt(MOST_PIXELS / (width * height))))
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     floor.resize(canvas.width, canvas.height)
     post.resize(canvas.width, canvas.height)
+    shown = { top: matte.top / height, height: matte.height / height }
+    const levelOf = (pixels: number) => 1 - (pixels - matte.top) / matte.height
+    const controls = levelOf(matte.controls)
+    const above = Math.max(0.1, levelOf(LOGO.height) - controls)
+    const { uMatte, uAside, uLogo, uWords, uBench } = post.uniforms
+    uMatte.value.set(shown.top, shown.height)
+    uAside.value = matte.left / width
+    uLogo.value.set(LOGO.width / width, LOGO.height / height)
+    uWords.value = levelOf(matte.words)
+    uBench.value.set(controls, controls + 0.44 * above)
     setSharpness(sharpness)
   }
 
@@ -152,10 +177,11 @@ export async function createStage({
     camera.up.set(Math.sin(view.roll), Math.cos(view.roll), 0)
     target.set(view.tx, view.ty + Math.sin(clock * 41) * shake * 0.6, view.tz)
     camera.lookAt(target)
-    camera.fov = view.fov
+    const { half, shiftY } = fitLens(view, shown)
+    camera.fov = (Math.atan(half) * 360) / Math.PI
     camera.updateProjectionMatrix()
     camera.projectionMatrix.elements[8] = view.shiftX
-    camera.projectionMatrix.elements[9] = view.shiftY
+    camera.projectionMatrix.elements[9] = shiftY
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
     camera.updateMatrixWorld()
 
@@ -164,7 +190,7 @@ export async function createStage({
     rig.update(state, delta, car.root.matrixWorld)
     hall.update(state, view.z)
     sky.update(state)
-    air.update(state, (2 * Math.tan((view.fov * Math.PI) / 360)) / rows)
+    air.update(state, (2 * half) / rows)
     measures.update(state.measures)
     signs.update(state.signs)
     counters.clock.group.position.set(
@@ -193,8 +219,8 @@ export async function createStage({
       (1 - 0.7 * Math.max(state.clock.shown, state.power.shown, state.range.shown))
     post.uniforms.uTime.value = clock
     post.uniforms.uFade.value = fade
-    const { low, side, desk } = state.scrims
-    post.uniforms.uScrim.value.set(low, side, desk)
+    const { low, side, desk, logo } = state.scrims
+    post.uniforms.uScrim.value.set(low, side, desk, logo)
     post.uniforms.uDaylight.value = state.daylight
     post.render(scene, camera)
   }

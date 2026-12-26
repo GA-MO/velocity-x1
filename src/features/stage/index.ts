@@ -1,4 +1,4 @@
-export { createStage, type Stage } from './stage'
+export { createStage, type Matte, type Stage } from './stage'
 export {
   createStageState,
   everyPortal,

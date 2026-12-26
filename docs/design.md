@@ -65,6 +65,18 @@ slide away. Text and controls stay in the part that always shows (`h-glass`). A 
 keeps its bars, so there the picture takes the height that is left (the `short` variant). The side
 margins grow with the notch (`--spacing-gutter`).
 
+Words and buttons do not shrink with the screen, so on a small one they take a large share of the
+picture. The shot is therefore framed inside a matte: the part of the canvas that
+is free above the words, below the header, and beside the controls on a phone held sideways.
+`matteFor` in `room.ts` works it out, `stage.resize` takes it, and the lens, the signs, the shades
+and the loading lines follow it. From a laptop up the matte is the whole picture. A squarish window
+gets a wide shot with room below it, never one with its sides cut off.
+
+Browser bars cover up to 80 pixels of a small phone, so look at a change with the bars in place: 402
+by 754 with 714 showing (iPhone 17), 375 by 629 with 547 showing (iPhone SE). In DevTools, give
+`.h-glass` the smaller height, then resize the window once so the film measures it. `TEXT` in
+`room.ts` holds how far the captions and the controls reach up: change it with their layout.
+
 Turning the phone or resizing the window changes how long the page is. `keepPlace` in `player.ts`
 scrolls to the same share of the film, so the scene stays.
 
