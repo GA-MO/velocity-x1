@@ -80,6 +80,15 @@ by 754 with 714 showing (iPhone 17), 375 by 629 with 547 showing (iPhone SE). In
 Turning the phone or resizing the window changes how long the page is. `keepPlace` in `player.ts`
 scrolls to the same share of the film, so the scene stays.
 
+## Where it is served
+
+A push to `main` publishes the site to GitHub Pages, under `/velocity-x1/`. `bun run dev` and
+`bun run build` stay at `/`. The base is Vite's `--base`, set only by `build:pages`, and the code
+reads it in two places: `filmUrl` for the files in `public/film` and `basepath` in `router.ts`.
+
+Pages has no fallback for unknown addresses, so `build:pages` copies `index.html` to `404.html` and
+a mistyped link still opens "Wrong turn".
+
 ## Speed
 
 - The first chunk holds the page and the loading screen. Three.js, GSAP and the film load after it,

@@ -19,6 +19,7 @@ bun run typecheck       # tsc 7
 bun run lint            # oxlint --type-aware + prettier --check
 bun run test            # unit tests + every story in Chrome (a11y, contrast, play)
 bun run test:smoke      # clean copy: install, every check, build, preview, compiler output
+bun run build:pages     # build for GitHub Pages, under /velocity-x1/
 bun run car             # rebuild the car, minutes on every core; --draft for a coarse one
 bun run air             # trace the air lines again after a change to the body
 bun run photos          # shoot stills, swatches and og.jpg again after a visible change
@@ -45,6 +46,7 @@ public/film/              the built car, its ground shadow, the air lines, swatc
 scripts/car/              builds public/film/x1.glb
 scripts/darkroom/         shoots the stills, the swatches and public/og.jpg
 scripts/                  checks run by Bun and Vitest
+.github/workflows/        pages.yml publishes main to GitHub Pages
 docs/film.md              storyboard and the rules of the picture
 docs/design.md            parts, state, flows, failure handling
 docs/decisions/           one ADR per choice, with evidence

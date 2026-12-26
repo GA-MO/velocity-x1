@@ -1,5 +1,7 @@
 # Velocity X1
 
+**[Watch it at ga-mo.github.io/velocity-x1](https://ga-mo.github.io/velocity-x1/)**
+
 A product film for an electric hypercar that does not exist. You scroll, the camera moves: the car
 appears out of the dark, comes apart, drives down a tunnel and out onto a salt flat, and then it
 is yours to paint. The car, the light, the air and the numbers standing in the room are drawn live
@@ -20,6 +22,7 @@ bun run dev
 | ---------------------- | ---------------------------------------------------------------------------------- |
 | `bun run dev`          | Dev server on port 5173 (`--port 4000` for another)                                |
 | `bun run build`        | Typecheck, then a production build in `dist/`                                      |
+| `bun run build:pages`  | The same build for GitHub Pages, served under `/velocity-x1/`                      |
 | `bun run preview`      | Serve `dist/`                                                                      |
 | `bun run car`          | Rebuild the car: `public/film/x1.glb` and `ground.png`. Takes minutes, see below   |
 | `bun run air`          | Trace the air around it again: `public/film/flow.bin`. About 10 seconds            |
@@ -34,11 +37,23 @@ bun run dev
 
 ## Publish
 
-`bun run build` writes a static site to `dist/`, about 7 MB, that any static host can serve.
+Push to `main`. [The workflow](.github/workflows/pages.yml) runs the type check, lint and unit tests,
+builds the site and puts it on <https://ga-mo.github.io/velocity-x1/>. A failed check leaves the live
+site as it was. To publish again without a push, open Actions, Publish to GitHub Pages, Run workflow.
 
-- Put the full address of `og.jpg` in `index.html` first. Most chat apps ignore a relative one.
-- Files in `/assets/` can be cached forever. Files in `/film/` keep their names when the car changes,
-  so let browsers ask again.
+The site lives under `/velocity-x1/`, not at the root. To see that build before you push:
+
+```sh
+bun run build:pages
+bun run preview --base /velocity-x1/
+```
+
+- The story tests need Google Chrome and a graphics card, so run `bun run test` yourself first.
+- If the address changes, change it in `build:pages` in `package.json`, in `og:image` in `index.html`
+  (chat apps ignore a relative one) and in this file.
+- For another host, `bun run build` writes the same site for the root of a domain to `dist/`, about
+  7 MB. Files in `/assets/` can be cached forever. Files in `/film/` keep their names when the car
+  changes, so let browsers ask again.
 
 ## Change something
 
