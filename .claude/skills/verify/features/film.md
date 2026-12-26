@@ -22,13 +22,13 @@ One page: a film told by the scroll bar, and a configurator at its end.
 - **A scene.** Click its button. The film cuts there in about half a second.
 
   ```sh
-  bun run verify shot / --wait "Scroll to roll" --click "Battery" --wait "You sit inside the battery"
+  bun run verify shot / --wait "Scroll to roll" --click "Battery" --current "Battery"
   ```
 
 - **The configurator from a link.** The desk opens with that car.
 
   ```sh
-  bun run verify shot "/?paint=white&wheels=disc&cabin=suede&set=salt" --wait "Scroll to roll" --click "Make it yours" --wait "Salt flat"
+  bun run verify shot "/?paint=white&wheels=disc&cabin=suede&set=salt" --wait "Scroll to roll" --click "Your cut" --wait "Watch it in your car"
   ```
 
 - **A broken link.** Unknown values fall back to the default car and nothing crashes.
@@ -41,7 +41,8 @@ One page: a film told by the scroll bar, and a configurator at its end.
 
 - The radio buttons are the swatches. Click them by name with your own browser tool; the visible
   picture is not the control.
-- Captions are in the page from the start and only wiped into view, so `--wait` with a caption's text
-  can match before it shows. Look at the screenshot.
+- Captions and the configurator's labels are in the page from the start and only faded or wiped into
+  view, so `--wait` with their text proves nothing. For a scene use `--current` with its button's
+  name. For the configurator wait for "Watch it in your car", which exists only there.
 - Drag, the turntable slider, reduced motion and frame rate need your own browser tool.
 - A frame rate measured while something else uses the machine says nothing.

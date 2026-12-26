@@ -50,7 +50,7 @@ fails.
 ## Drive
 
 ```sh
-bun run verify shot <path> [--wait TEXT] [--click NAME] [--fill LABEL=VALUE] ...
+bun run verify shot <path> [--wait TEXT] [--click NAME] [--current NAME] [--fill LABEL=VALUE] ...
                            [--name NAME] [--widths 375,768,1280] [--port N]
 ```
 
@@ -59,6 +59,7 @@ bun run verify shot <path> [--wait TEXT] [--click NAME] [--fill LABEL=VALUE] ...
   - `--wait TEXT` waits up to 15 s until text containing TEXT, in any case, is visible. Pick
     text only the wanted state shows.
   - `--click NAME` clicks the button or link whose accessible name contains NAME.
+  - `--current NAME` waits up to 15 s until that button or link is marked current (`aria-current`).
   - `--fill LABEL=VALUE` types VALUE into the field labelled LABEL.
 - With no step it waits until the network is idle. Pass `--wait` with the text that proves the
   state you want; a screenshot of a page still loading proves nothing.
@@ -72,7 +73,7 @@ Each `shot` writes to `.verify/evidence/` (git ignores it), named after `--name`
 
 | File                        | What it proves                                                           |
 | --------------------------- | ------------------------------------------------------------------------ |
-| `<name>-<width>.png`        | The full page after the steps, one per width                             |
+| `<name>-<width>.png`        | The visible screen 3 s after the last step, one per width                |
 | `<name>.aria.yml`           | The accessibility tree at the widest width: headings, text, names        |
 | `<name>.log`                | The URL, the steps, every failed request with its status, console errors |
 | `<name>-<width>-failed.png` | The screen when a step failed                                            |

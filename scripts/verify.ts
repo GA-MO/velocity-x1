@@ -1,44 +1,41 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { closeSync, existsSync, openSync, readFileSync, readdirSync } from 'node:fs'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { connect, createServer } from 'node:net'
-import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { chromium, type Page } from 'playwright'
 import * as z from 'zod/mini'
 
 const USAGE = `Usage:
-  bun run verify start [--port N] [--api-url URL | --bun-backend DIR] [--storybook]
+  bun run verify start [--port N] [--storybook]
   bun run verify doctor
   bun run verify shot <path> [--name NAME] [--widths 375,768,1280] [--port N]
-                             [--wait TEXT] [--click NAME] [--fill LABEL=VALUE] ...
+                             [--wait TEXT] [--click NAME] [--current NAME] [--fill LABEL=VALUE] ...
   bun run verify stop [--port N]`
 
 const ROOT = path.join(import.meta.dirname, '..')
 const RUN_DIR = path.join(ROOT, '.verify/run')
 const EVIDENCE_DIR = path.join(ROOT, '.verify/evidence')
-const SOCKET_SHIM = path.join(import.meta.dirname, 'bunSocket.ts')
 const DEFAULT_WIDTHS = [375, 768, 1280]
 const SHOT_HEIGHT = 900
 const START_TIMEOUT_MS = 60_000
 const STEP_TIMEOUT_MS = 15_000
 const STOP_TIMEOUT_MS = 10_000
+const SETTLE_MS = 3000
 const POLL_MS = 250
 
 export class VerifyInputError extends Error {
   override readonly name = 'VerifyInputError'
 }
 
-export type Backend =
-  { kind: 'sample' } | { kind: 'url'; url: string } | { kind: 'bun'; dir: string }
-
 export type Step =
   | { kind: 'wait'; text: string }
   | { kind: 'click'; name: string }
+  | { kind: 'current'; name: string }
   | { kind: 'fill'; label: string; value: string }
 
 export type Command =
-  | { kind: 'start'; port: number | undefined; target: 'app' | 'storybook'; backend: Backend }
+  | { kind: 'start'; port: number | undefined; target: 'app' | 'storybook' }
   | { kind: 'doctor' }
   | {
       kind: 'shot'
@@ -60,27 +57,17 @@ const runSchema = z.object({
   server: ownedSchema,
   port: z.number(),
   target: z.enum(['app', 'storybook']),
-  backend: z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('sample') }),
-    z.object({ kind: z.literal('url'), url: z.string() }),
-    z.object({
-      kind: z.literal('bun'),
-      dir: z.string(),
-      process: ownedSchema,
-      socketDir: z.string()
-    })
-  ]),
   startedAt: z.string()
 })
 
 type Run = z.infer<typeof runSchema>
 
 const SWITCH_FLAGS = new Set(['--storybook'])
-const STEP_FLAGS = new Set(['--wait', '--click', '--fill'])
+const STEP_FLAGS = new Set(['--wait', '--click', '--current', '--fill'])
 const FLAGS_BY_COMMAND: Record<Command['kind'], ReadonlySet<string>> = {
-  start: new Set(['--port', '--api-url', '--bun-backend', '--storybook']),
+  start: new Set(['--port', '--storybook']),
   doctor: new Set(),
-  shot: new Set(['--port', '--name', '--widths', '--wait', '--click', '--fill']),
+  shot: new Set(['--port', '--name', '--widths', '--wait', '--click', '--current', '--fill']),
   stop: new Set(['--port'])
 }
 
@@ -152,52 +139,11 @@ export function parseCommand(
   if (kind === 'doctor') return { kind }
   if (kind === 'stop') return { kind, port }
 
-  const apiUrl = single('--api-url')
-  const bunBackend = single('--bun-backend')
-  const isStorybook = single('--storybook') !== undefined
-  if (apiUrl !== undefined && bunBackend !== undefined)
-    throw new VerifyInputError('Pass --api-url or --bun-backend, not both.')
-  if (isStorybook && (apiUrl !== undefined || bunBackend !== undefined))
-    throw new VerifyInputError(
-      'Storybook does not call the backend. Drop --api-url or --bun-backend.'
-    )
   return {
     kind,
     port: port ?? (env['TWIN_PORT'] ? parsePort(env['TWIN_PORT'], 'TWIN_PORT') : undefined),
-    target: isStorybook ? 'storybook' : 'app',
-    backend: parseBackend(
-      apiUrlInput(apiUrl, bunBackend !== undefined || isStorybook ? undefined : env['API_URL']),
-      bunBackend
-    )
+    target: single('--storybook') === undefined ? 'app' : 'storybook'
   }
-}
-
-interface ApiUrlInput {
-  url: string
-  source: '--api-url' | 'API_URL'
-}
-
-function apiUrlInput(
-  flag: string | undefined,
-  fromEnv: string | undefined
-): ApiUrlInput | undefined {
-  if (flag !== undefined) return { url: flag, source: '--api-url' }
-  return fromEnv ? { url: fromEnv, source: 'API_URL' } : undefined
-}
-
-function parseBackend(api: ApiUrlInput | undefined, bunBackend: string | undefined): Backend {
-  if (api !== undefined) {
-    if (!URL.canParse(api.url) || !/^https?:$/.test(new URL(api.url).protocol))
-      throw new VerifyInputError(
-        `${api.source} must be an http or https URL, such as http://localhost:3000. Got "${api.url}".`
-      )
-    return { kind: 'url', url: api.url }
-  }
-  if (bunBackend !== undefined) {
-    if (bunBackend.trim() === '') throw new VerifyInputError('--bun-backend needs a directory.')
-    return { kind: 'bun', dir: path.resolve(bunBackend) }
-  }
-  return { kind: 'sample' }
 }
 
 export function parsePort(raw: string, source: string): number {
@@ -255,6 +201,7 @@ function parseStep({ flag, value }: Flag): Step {
   if (value.trim() === '') throw new VerifyInputError(`${flag} needs non-empty text.`)
   if (flag === '--wait') return { kind: 'wait', text: value }
   if (flag === '--click') return { kind: 'click', name: value }
+  if (flag === '--current') return { kind: 'current', name: value }
   const separator = value.indexOf('=')
   const label = value.slice(0, separator).trim()
   if (separator === -1 || label === '')
@@ -346,27 +293,14 @@ function freePort(): Promise<number> {
   })
 }
 
-function canConnectToSocket(socketPath: string): Promise<boolean> {
-  return new Promise((resolve) => {
-    const socket = connect({ path: socketPath })
-    socket.once('connect', () => {
-      socket.destroy()
-      resolve(true)
-    })
-    socket.once('error', () => resolve(false))
-  })
-}
-
-function spawnOwned(
-  command: string,
-  args: string[],
-  cwd: string,
-  logFile: string,
-  env: NodeJS.ProcessEnv
-): Owned {
+function spawnOwned(command: string, args: string[], logFile: string): Owned {
   const log = openSync(logFile, 'w')
   try {
-    const child = spawn(command, args, { cwd, env, detached: true, stdio: ['ignore', log, log] })
+    const child = spawn(command, args, {
+      cwd: ROOT,
+      detached: true,
+      stdio: ['ignore', log, log]
+    })
     child.once('error', () => undefined)
     child.unref()
     if (child.pid === undefined) throw new Error(`Could not start ${command}. See ${logFile}.`)
@@ -427,47 +361,16 @@ function readyCheck(run: Pick<Run, 'port' | 'target'>) {
     : answers(`${base}/iframe.html`, 'storybook-root')
 }
 
-function socketConfig(socketPath: string, backendLog: string): string {
-  const message = `The backend on ${socketPath} did not answer. See ${backendLog}.`
-  return `import { mergeConfig } from 'vite'
-import base from ${JSON.stringify(path.join(ROOT, 'vite.config.ts'))}
-
-export default (env) =>
-  mergeConfig(base(env), {
-    server: {
-      proxy: {
-        '^/backend/': {
-          target: { socketPath: ${JSON.stringify(socketPath)} },
-          changeOrigin: false,
-          configure: (proxy) => {
-            proxy.on('error', () => console.error(${JSON.stringify(message)}))
-          }
-        }
-      }
-    }
-  })
-`
-}
-
-function isSameSetup(run: Run, command: Extract<Command, { kind: 'start' }>): boolean {
-  if (run.target !== command.target || run.backend.kind !== command.backend.kind) return false
-  if (run.backend.kind === 'url' && command.backend.kind === 'url')
-    return run.backend.url === command.backend.url
-  if (run.backend.kind === 'bun' && command.backend.kind === 'bun')
-    return run.backend.dir === command.backend.dir
-  return true
-}
-
 async function start(command: Extract<Command, { kind: 'start' }>) {
   const runs = readRuns()
   const reusable =
     command.port === undefined
-      ? runs.find((run) => isRunning(run.server) && isSameSetup(run, command))
+      ? runs.find((run) => isRunning(run.server) && run.target === command.target)
       : undefined
   const port = command.port ?? reusable?.port ?? (await freePort())
   const existing = runs.find((run) => run.port === port)
   if (existing && isRunning(existing.server)) {
-    if (!isSameSetup(existing, command))
+    if (existing.target !== command.target)
       throw new VerifyInputError(
         `Port ${port} already runs ${describeRun(existing)}. Run bun run verify stop --port ${port} first.`
       )
@@ -491,11 +394,10 @@ async function start(command: Extract<Command, { kind: 'start' }>) {
     server: NOT_STARTED,
     port,
     target: command.target,
-    backend: { kind: 'sample' },
     startedAt: new Date().toISOString()
   }
   try {
-    await launch(command, run, binary)
+    await launch(run, binary)
   } catch (error) {
     await stopRun(run)
     throw error
@@ -504,53 +406,20 @@ async function start(command: Extract<Command, { kind: 'start' }>) {
   console.log(`Log: ${path.relative(ROOT, path.join(RUN_DIR, `${port}.log`))}`)
 }
 
-async function launch(command: Extract<Command, { kind: 'start' }>, run: Run, binary: string) {
-  const { port } = run
-  const { API_URL: _ignored, ...env }: NodeJS.ProcessEnv = process.env
-  const viteArgs = ['--port', String(port), '--strictPort']
-  if (command.backend.kind === 'url') {
-    env['API_URL'] = command.backend.url
-    run.backend = command.backend
-  }
-  if (command.backend.kind === 'bun') {
-    if (!existsSync(path.join(command.backend.dir, 'package.json')))
-      throw new VerifyInputError(
-        `${command.backend.dir} has no package.json. Pass the backend's checkout.`
-      )
-    const socketDir = await mkdtemp(path.join(tmpdir(), 'vite-verify-'))
-    const socketPath = path.join(socketDir, 'backend.sock')
-    run.backend = { kind: 'bun', dir: command.backend.dir, process: NOT_STARTED, socketDir }
-    await saveRun(run)
-    const backendLog = path.join(RUN_DIR, `${port}.backend.log`)
-    run.backend.process = spawnOwned('bun', ['run', 'dev'], command.backend.dir, backendLog, {
-      ...process.env,
-      VERIFY_BACKEND_SOCKET: socketPath,
-      BUN_OPTIONS: `--preload=${SOCKET_SHIM}`
-    })
-    await saveRun(run)
-    await waitFor(
-      () => canConnectToSocket(socketPath),
-      run.backend.process,
-      'The backend',
-      backendLog
-    )
-    const configFile = path.join(RUN_DIR, `${port}.vite.config.mjs`)
-    await writeFile(configFile, socketConfig(socketPath, path.relative(ROOT, backendLog)))
-    viteArgs.push('--config', configFile)
-  }
-  const isApp = command.target === 'app'
+async function launch(run: Run, binary: string) {
+  const port = String(run.port)
+  const isApp = run.target === 'app'
   const logFile = path.join(RUN_DIR, `${port}.log`)
-  const args = isApp ? viteArgs : ['dev', '--port', String(port), '--exact-port', '--ci']
-  run.server = spawnOwned(binary, args, ROOT, logFile, env)
+  const args = isApp
+    ? ['--port', port, '--strictPort']
+    : ['dev', '--port', port, '--exact-port', '--ci']
+  run.server = spawnOwned(binary, args, logFile)
   await saveRun(run)
   await waitFor(() => readyCheck(run), run.server, isApp ? 'Vite' : 'Storybook', logFile)
 }
 
 function describeRun(run: Run): string {
-  if (run.target === 'storybook') return 'Storybook'
-  if (run.backend.kind === 'url') return `app, /backend → ${run.backend.url}`
-  if (run.backend.kind === 'bun') return `app, /backend → bun run dev in ${run.backend.dir}`
-  return 'app, sample data; /backend → http://localhost:3000'
+  return run.target === 'app' ? 'app' : 'Storybook'
 }
 
 async function saveRun(run: Run) {
@@ -560,14 +429,10 @@ async function saveRun(run: Run) {
 async function removeRun(run: Run) {
   await rm(runFile(run.port), { force: true })
   await rm(path.join(RUN_DIR, `${run.port}.log`), { force: true })
-  await rm(path.join(RUN_DIR, `${run.port}.backend.log`), { force: true })
-  await rm(path.join(RUN_DIR, `${run.port}.vite.config.mjs`), { force: true })
-  if (run.backend.kind === 'bun') await rm(run.backend.socketDir, { recursive: true, force: true })
 }
 
 async function stopRun(run: Run) {
   await stopOwned(run.server)
-  if (run.backend.kind === 'bun') await stopOwned(run.backend.process)
   await removeRun(run)
   return !(await isPortTaken(run.port))
 }
@@ -609,22 +474,6 @@ async function checkRun(run: Run) {
     [`server process ${run.server.pid} is the one this skill started`, isRunning(run.server)],
     [`http://localhost:${run.port} serves the ${run.target}`, await readyCheck(run)]
   ]
-  if (run.backend.kind === 'bun')
-    checks.push([
-      `backend process ${run.backend.process.pid} is the one this skill started`,
-      isRunning(run.backend.process)
-    ])
-  if (run.target === 'app' && run.backend.kind !== 'sample') {
-    const status = await fetch(`http://localhost:${run.port}/backend/`, {
-      signal: AbortSignal.timeout(5000)
-    })
-      .then((response) => response.status)
-      .catch(() => 0)
-    checks.push([
-      `/backend reaches the backend (status ${status}; 502 means it does not answer)`,
-      status !== 0 && status !== 502
-    ])
-  }
   return { run, checks }
 }
 
@@ -648,15 +497,21 @@ async function runStep(page: Page, step: Step) {
       .waitFor({ state: 'visible', ...options })
     return
   }
-  if (step.kind === 'click') {
-    const target = page
-      .getByRole('button', { name: step.name })
-      .or(page.getByRole('link', { name: step.name }))
-      .first()
-    await target.click(options)
+  if (step.kind === 'fill') {
+    await page.getByLabel(step.label).first().fill(step.value, options)
     return
   }
-  await page.getByLabel(step.label).first().fill(step.value, options)
+  const target = page
+    .getByRole('button', { name: step.name })
+    .or(page.getByRole('link', { name: step.name }))
+  if (step.kind === 'click') {
+    await target.first().click(options)
+    return
+  }
+  await target
+    .and(page.locator('[aria-current]:not([aria-current="false"])'))
+    .first()
+    .waitFor({ state: 'visible', ...options })
 }
 
 function pickRun(port: number | undefined): Run {
@@ -737,10 +592,7 @@ async function shot(command: Extract<Command, { kind: 'shot' }>) {
         const page = await context.newPage()
         page.on('response', (response) => {
           const { pathname, search, origin } = new URL(response.url())
-          if (
-            origin === url.origin &&
-            (/^\/(backend|api)\//.test(pathname) || response.status() >= 400)
-          )
+          if (origin === url.origin && response.status() >= 400)
             requests.push({
               width,
               line: `${response.request().method()} ${pathname}${search} → ${response.status()}`
@@ -759,14 +611,15 @@ async function shot(command: Extract<Command, { kind: 'shot' }>) {
           await runSteps(page, command.steps)
         } catch (error) {
           const file = path.join(EVIDENCE_DIR, `${command.name}-${width}-failed.png`)
-          await page.screenshot({ path: file, fullPage: true })
+          await page.screenshot({ path: file })
           throw new Error(
             `At ${width}px: ${describeError(error)} Screen: ${path.relative(ROOT, file)}`,
             { cause: error }
           )
         }
+        await page.waitForTimeout(SETTLE_MS)
         const file = path.join(EVIDENCE_DIR, `${command.name}-${width}.png`)
-        await page.screenshot({ path: file, fullPage: true })
+        await page.screenshot({ path: file })
         files.push({ width, line: `Screenshot: ${path.relative(ROOT, file)}` })
         if (width === widest) {
           const ariaFile = path.join(EVIDENCE_DIR, `${command.name}.aria.yml`)

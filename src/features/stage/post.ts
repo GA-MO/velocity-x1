@@ -215,7 +215,8 @@ export function createPost(renderer: WebGLRenderer, samples: number) {
       float low = 1.0 - smoothstep(mix(0.15, 0.16, wide), mix(0.31, 0.56, wide), vUv.y);
       float bench = 1.0 - smoothstep(mix(0.38, 0.14, wide), mix(0.6, 0.52, wide), vUv.y);
       float reading = left * max(uScrim.x * low, uScrim.y);
-      float shadow = (1.0 - 0.9 * (1.0 - smoothstep(0.05, 0.2, vUv.y))) * (1.0 - 0.45 * smoothstep(0.84, 1.0, vUv.y));
+      float header = mix(0.45, 0.88, uScrim.z * (1.0 - wide));
+      float shadow = (1.0 - 0.9 * (1.0 - smoothstep(0.08, 0.21, vUv.y))) * (1.0 - header * smoothstep(0.84, 1.0, vUv.y));
       shadow *= (1.0 - 0.9 * smoothstep(0.0, 0.85, reading)) * (1.0 - 0.86 * uScrim.z * bench);
       color = develop(color) * mix(shadow, 1.0, uDaylight);
       color = pow(color, vec3(1.0 / 2.2));
