@@ -48,7 +48,7 @@ bun run build:pages
 bun run preview --base /velocity-x1/
 ```
 
-- The story tests need Google Chrome and a graphics card, so run `bun run test` yourself first.
+- The workflow does not run the story tests, so run `bun run test` yourself first.
 - If the address changes, change it in `build:pages` in `package.json`, in `og:image` in `index.html`
   (chat apps ignore a relative one) and in this file.
 - For another host, `bun run build` writes the same site for the root of a domain to `dist/`, about
