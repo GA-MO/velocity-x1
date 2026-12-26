@@ -1,5 +1,6 @@
 import { useId, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { cx } from '../../shared/lib/cx'
+import { filmUrl } from '../../shared/lib/filmUrl'
 import { CABINS, PAINTS, SETS, WHEEL_SETS, type Choice } from './choices'
 
 export type Category = 'paint' | 'wheels' | 'cabin'
@@ -120,7 +121,7 @@ function Blades({ name, value, options, onChoose }: PickProps) {
               className='pointer-events-none block h-14 w-12 -skew-x-12 overflow-hidden bg-surface outline-offset-3 outline-accent transition-all duration-300 ease-out-expo group-hover:h-16 peer-checked:h-20 peer-focus-visible:outline-2 lg:h-20 lg:w-16 lg:group-hover:h-24 lg:peer-checked:h-28 xl:w-20'
             >
               <img
-                src={`/film/swatches/${name}-${id}.webp`}
+                src={filmUrl(`swatches/${name}-${id}.webp`)}
                 alt=''
                 width='192'
                 height='256'

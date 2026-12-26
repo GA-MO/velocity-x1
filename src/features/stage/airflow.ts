@@ -12,6 +12,7 @@ import {
   ShaderMaterial,
   ShortType
 } from 'three'
+import { filmUrl } from '../../shared/lib/filmUrl'
 import type { Rig } from './rig'
 import type { StageState } from './state'
 
@@ -48,7 +49,7 @@ const TINT_GLSL = `
   }`
 
 export async function createAirflow(rig: Rig, sparks: number) {
-  const buffer = await fetch('/film/flow.bin').then((response) => {
+  const buffer = await fetch(filmUrl('flow.bin')).then((response) => {
     if (!response.ok) throw new Error(`flow.bin answered ${response.status}`)
     return response.arrayBuffer()
   })

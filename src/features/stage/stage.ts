@@ -9,6 +9,7 @@ import {
   WebGLRenderer,
   type IUniform
 } from 'three'
+import { filmUrl } from '../../shared/lib/filmUrl'
 import { createAirflow } from './airflow'
 import { drawMarkings, drawTitle } from './artwork'
 import { CAR_LAYER, loadCar, type WheelDesign } from './car'
@@ -87,7 +88,7 @@ export async function createStage({
 
   const [car, ground, air] = await Promise.all([
     loadCar({ rig, finish, textile, cellDetail: 18, onProgress }),
-    new TextureLoader().loadAsync('/film/ground.png'),
+    new TextureLoader().loadAsync(filmUrl('ground.png')),
     createAirflow(rig, 1500)
   ])
   rig.uniforms.uGround.value = ground

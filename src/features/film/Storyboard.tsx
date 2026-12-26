@@ -1,4 +1,5 @@
 import { DISCLAIMER } from '../../shared/lib/disclaimer'
+import { filmUrl } from '../../shared/lib/filmUrl'
 import { CUES } from './cues'
 import { SCENES, type SceneId } from './scenes'
 
@@ -64,7 +65,7 @@ export function Storyboard() {
           return (
             <li key={image} className='grid gap-5 lg:grid-cols-4 lg:items-end lg:gap-10'>
               <img
-                src={`/film/stills/${image}.webp`}
+                src={filmUrl(`stills/${image}.webp`)}
                 alt={alt}
                 width='1600'
                 height='900'

@@ -12,6 +12,7 @@ import {
   REAR_RADIUS,
   REAR_WIDTH
 } from '../../shared/lib/anatomy'
+import { filmUrl } from '../../shared/lib/filmUrl'
 import { drawSidewall } from './artwork'
 import { createDetail, type Level } from './detail'
 import { createDrivetrain, type Nodes } from './drivetrain'
@@ -75,7 +76,7 @@ const isMesh = (node: Object3D): node is Mesh<BufferGeometry, Material> => node 
 export async function loadCar({ rig, finish, textile, cellDetail, onProgress }: CarOptions) {
   const loader = new GLTFLoader()
   loader.setMeshoptDecoder(MeshoptDecoder)
-  const gltf = await loader.loadAsync('/film/x1.glb', (event) => {
+  const gltf = await loader.loadAsync(filmUrl('x1.glb'), (event) => {
     if (event.total > 0) onProgress(event.loaded / event.total)
   })
   const nodes: Nodes = new Map<string, Mesh<BufferGeometry, Material>>()

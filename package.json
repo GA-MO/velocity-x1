@@ -13,6 +13,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:pages": "bun run build --base /velocity-x1/ && cp dist/index.html dist/404.html",
     "car": "bun scripts/car/build.ts",
     "air": "bun scripts/car/flow.ts",
     "photos": "bun scripts/darkroom/index.ts",
