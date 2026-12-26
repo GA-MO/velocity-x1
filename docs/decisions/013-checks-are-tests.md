@@ -13,6 +13,7 @@ Every rule a tool can check is checked by one, and AGENTS.md does not repeat it.
 | `oxlint-disable` names rules and why    | `scripts/conventions.test.ts` (below)                    |
 | Theme classes only, no arbitrary values | `scripts/conventions.test.ts` with Tailwind's own parser |
 | Import boundaries                       | `scripts/conventions.test.ts` (ADR 011)                  |
+| No `/film/...` paths, use `filmUrl`     | `scripts/conventions.test.ts` (below)                    |
 | No banned packages                      | `scripts/conventions.test.ts` (ADR 008)                  |
 | Accessibility of every story            | `a11y: { test: 'error' }` in `.storybook/preview.tsx`    |
 | Versions current, cooldown respected    | `bun run check:latest` in `test:smoke` (ADR 010)         |
@@ -26,6 +27,14 @@ rule names, or with no reason, fails the test.
 `no-floating-promises` and `no-explicit-any` cannot be disabled at all: an unhandled promise and
 an `any` both hide errors at runtime, and the fix (`await`, `.catch`, a zod schema) is always
 available.
+
+## Paths to files in public/
+
+GitHub Pages serves the site under `/velocity-x1/`, so a path written as `/film/x1.glb` works on
+every machine here and is missing on the real site. The test reads the names in `public/` and fails
+when a string in `src` or `.storybook` starts at one of them. `filmUrl('x1.glb')` in
+`src/shared/lib/filmUrl.ts` adds the base. Vite adds it in `index.html` and CSS, so those are not
+checked.
 
 ## Why a test file and not oxlint plugins
 

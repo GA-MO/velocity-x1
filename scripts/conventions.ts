@@ -193,6 +193,30 @@ export async function loadClassChecker(stylesheet: string): Promise<ClassChecker
   }
 }
 
+export function findRootPaths(
+  fileName: string,
+  source: string,
+  publicNames: readonly string[]
+): Violation[] {
+  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
+  const found: Violation[] = []
+  const visit = (node: ts.Node) => {
+    const names = ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)
+    if (names && publicNames.some((name) => startsWithPath(node.text, `/${name}`)))
+      found.push({
+        line: file.getLineAndCharacterOfPosition(node.getStart()).line + 1,
+        text: `${node.text}: breaks when the site is not at /. Use filmUrl from src/shared/lib`
+      })
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return found
+}
+
+function startsWithPath(text: string, target: string): boolean {
+  return text.startsWith(target) && /^([/?#]|$)/.test(text.slice(target.length))
+}
+
 export interface ImportRule {
   from: string
   to: string

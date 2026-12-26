@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import path from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import manifest from '../package.json'
@@ -7,6 +8,7 @@ import {
   findClassTokens,
   findComments,
   findLintDisableProblems,
+  findRootPaths,
   listRootFiles,
   listSourceFiles,
   loadClassChecker,
@@ -18,6 +20,8 @@ const ROOT = path.join(import.meta.dirname, '..')
 const files = [...listSourceFiles(ROOT, ['src', '.storybook', 'scripts']), ...listRootFiles(ROOT)]
 const uiFiles = listSourceFiles(ROOT, ['src', '.storybook'])
 const sourceFiles = listSourceFiles(ROOT, ['src'])
+const shippedFiles = uiFiles.filter((file) => /(?<!\.test)\.tsx?$/.test(file))
+const publicNames = readdirSync(path.join(ROOT, 'public'))
 
 let checkClass: ClassChecker
 
@@ -240,6 +244,34 @@ describe('findBoundaryViolations', () => {
   })
 })
 
+describe('findRootPaths', () => {
+  const names = ['film', 'og.jpg']
+
+  it.each([
+    ['a string', "fetch('/film/flow.bin')"],
+    ['a template', 'const a = `/film/stills/${name}.webp`'],
+    ['a plain template', 'const a = `/film/x1.glb`'],
+    ['a path after an expression', 'const a = `${origin}/film/x1.glb`'],
+    ['a joined path', "const a = '/film/' + name"],
+    ['a JSX attribute', "const a = <img src='/film/stills/tail.webp' />"],
+    ['the folder alone', "const a = '/film'"],
+    ['a file at the root of public', "const a = '/og.jpg?v=2'"]
+  ])('flags %s', (_, source) => {
+    expect(findRootPaths('a.tsx', source, names)).toHaveLength(1)
+  })
+
+  it.each([
+    ['the helper', "filmUrl('x1.glb')"],
+    ['a route', "const a = <Link to='/' />"],
+    ['a route that starts the same', "const a = '/filming/today'"],
+    ['an import', "import { Film } from '../features/film'"],
+    ['a full address', "const a = 'https://ga-mo.github.io/velocity-x1/film/x1.glb'"],
+    ['an empty file', '']
+  ])('allows %s', (_, source) => {
+    expect(findRootPaths('a.tsx', source, names)).toEqual([])
+  })
+})
+
 describe('findBannedPackages', () => {
   it('names every banned package with its replacement', () => {
     expect(
@@ -278,6 +310,14 @@ describe('project conventions', () => {
 
   it.each(sourceFiles)('%s respects the import boundaries', (file) => {
     expect(findBoundaryViolations(file, readSource(ROOT, file))).toEqual([])
+  })
+
+  it('reads the names in public', () => {
+    expect(publicNames).toContain('film')
+  })
+
+  it.each(shippedFiles)('%s builds public paths from the base', (file) => {
+    expect(findRootPaths(file, readSource(ROOT, file), publicNames)).toEqual([])
   })
 
   it('package.json has no banned packages', () => {
