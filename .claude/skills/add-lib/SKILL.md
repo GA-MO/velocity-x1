@@ -17,11 +17,10 @@ description: Install a library from the approved list in docs/decisions/008, pin
    Add a row to `docs/decisions/012-dependencies.md`: name, version, gzip size, why.
 5. Wrap it in `src/shared/ui/<Name>/` as one component with config props, styled with semantic
    tokens, following the `new-component` skill:
-   - Form: `<Form schema onSubmit>` with `@tanstack/react-form`, fields rendered through
-     `FieldFrame`.
+   - Form: `<Form schema onSubmit>` with `@tanstack/react-form`.
    - Chart: `<LineChart data x y />` with `recharts`, colours from `var(--color-*)` tokens.
    - Toast: `@base-ui/react/toast` behind a `toast()` helper and one provider in `main.tsx`.
-   - Command palette: `@base-ui/react/autocomplete` inside `Dialog`.
-   - Virtual rows: `@tanstack/react-virtual` inside `DataTable`, behind a `virtual` prop.
+   - Command palette: `@base-ui/react/autocomplete` inside `@base-ui/react/dialog`.
+   - Virtual rows: `@tanstack/react-virtual` inside the one table that needs it.
 6. Write stories for every state and a `play` test, then run `bun run check:latest`,
    `bun run audit`, `bun run typecheck && bun run lint && bun run test`.

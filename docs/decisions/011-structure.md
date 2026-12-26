@@ -13,8 +13,10 @@ src/shared/lib/                framework-free helpers with a second user
 ```
 
 Code starts in `src/routes/-<route>/`. It moves to `src/features/<name>/` when a second route
-needs the feature, and to `src/shared/` when it is generic (no product words in it). There is no
-`features/` folder in the template because the one example page has nothing to share.
+needs the feature, and to `src/shared/` when it is generic (no product words in it).
+
+This project has one route, and its three parts are features from the start: `stage` draws, `film`
+keeps time, `configurator` holds the choices. Each is used by another through its `index.ts`.
 
 ## Enforced, not described
 

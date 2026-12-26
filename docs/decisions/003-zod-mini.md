@@ -31,6 +31,3 @@ template's own bundle dropped from 124.0 kB to 107.3 kB gzip after the switch.
 | `x.refine(fn)`               | `x.check(z.refine(fn))`                                 |
 | `x.transform(fn)`            | `z.pipe(x, z.transform(fn))`                            |
 | `schema.safeParse(data)`     | `schema.safeParse(data)` or `z.safeParse(schema, data)` |
-
-`fetchJson` accepts any zod schema (`z.core.$ZodType`), so a project that prefers the classic API
-can switch imports without touching it.

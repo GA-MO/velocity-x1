@@ -6,5 +6,5 @@
     "types": ["vite/client"],
     "jsx": "react-jsx"
   },
-  "include": ["src", ".storybook"]
+  "include": ["src", ".storybook", "scripts/darkroom/develop.ts"]
 }

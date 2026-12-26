@@ -25,10 +25,11 @@ Date: 2026-12-10. Status: accepted.
 
 ## The cooldown and "latest"
 
-The policy is the newest version that is at least 7 days old, within the newest major. On
-2026-12-10 that put Storybook at 11.0.1 (11.0.3 is from 2026-12-07), Vite at 8.4.1, oxlint at
-1.96.0 and TanStack Router at 1.170.46. `check:latest` reports such a pin as "newest allowed" and
-fails only for a major behind or a pin inside the cooldown.
+The policy is the newest version that is at least 7 days old. On 2026-12-10 that put Storybook at
+11.0.1 (11.0.3 is from 2026-12-07), Vite at 8.4.1, oxlint at 1.96.0 and TanStack Router at
+1.170.46. A new major counts once one of its releases is that old: Fontsource 6.0.0 came out on
+2026-12-25, so 5.3.1 is still right on the 26th. `check:latest` reports such a pin as "newest
+allowed" and fails only for a major behind or a pin inside the cooldown.
 
 Versions already in `bun.lock` stay as they are, so the cooldown applies when a version is
 chosen, not on every install.

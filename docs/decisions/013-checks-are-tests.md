@@ -14,7 +14,6 @@ Every rule a tool can check is checked by one, and AGENTS.md does not repeat it.
 | Theme classes only, no arbitrary values | `scripts/conventions.test.ts` with Tailwind's own parser |
 | Import boundaries                       | `scripts/conventions.test.ts` (ADR 011)                  |
 | No banned packages                      | `scripts/conventions.test.ts` (ADR 008)                  |
-| Text contrast in every theme            | Theme stories (ADR 009)                                  |
 | Accessibility of every story            | `a11y: { test: 'error' }` in `.storybook/preview.tsx`    |
 | Versions current, cooldown respected    | `bun run check:latest` in `test:smoke` (ADR 010)         |
 

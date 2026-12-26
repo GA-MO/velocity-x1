@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SANDBOX="$(mktemp -d "${TMPDIR:-/tmp}/vite-template-smoke.XXXXXX")"
+SANDBOX="$(mktemp -d "${TMPDIR:-/tmp}/velocity-x1-smoke.XXXXXX")"
 PORT="${SMOKE_PORT:-4317}"
 BASE_URL="http://localhost:$PORT"
 
@@ -14,7 +14,7 @@ trap cleanup EXIT
 
 step() { printf '\n→ %s\n' "$1"; }
 
-step "copy the template into $SANDBOX"
+step "copy the project into $SANDBOX"
 cd "$REPO_ROOT"
 git ls-files -z --cached --others --exclude-standard --deduplicate |
   while IFS= read -r -d '' file; do
@@ -50,7 +50,7 @@ for _ in {1..30}; do
 done
 kill -0 "$SERVER_PID"
 
-step "check the page, its script and the sample API"
+step "check the page, its script and the car"
 curl -fs "$BASE_URL/" -o served-index.html
 grep -q '<div id="root">' served-index.html
 SCRIPT_PATH="$(grep -o '/assets/index-[^"]*\.js' dist/index.html | head -n 1)"
@@ -67,7 +67,7 @@ if (( ${#SPLIT_CHUNKS[@]} == 0 )); then
 fi
 grep -l 'react.memo_cache_sentinel' "${SPLIT_CHUNKS[@]}" >/dev/null ||
   { echo '✗ no split chunk has React Compiler output' >&2; exit 1; }
-curl -fs "$BASE_URL/api/projects.json" -o served-projects.json
-grep -q '"projects"' served-projects.json
+curl -fs "$BASE_URL/film/x1.glb" -o served-car.glb
+[[ "$(head -c 4 served-car.glb)" == glTF ]]
 
-printf '\n✓ template smoke test passed\n'
+printf '\n✓ smoke test passed\n'

@@ -166,18 +166,17 @@ describe('class check', () => {
 
   it.each([
     'bg-surface',
-    'hover:bg-accent-hover',
-    'rounded-card',
-    'shadow-popover',
+    'hover:bg-accent',
+    'text-headline',
+    'lg:px-gutter',
+    'ease-out-expo',
+    'clip-slant',
     'md:grid-cols-12',
     'w-11/12',
     'bg-accent/50',
     'motion-safe:animate-pulse',
-    'data-highlighted:bg-surface-muted',
     'group',
-    'group-data-selected:bg-accent',
-    'min-w-anchor',
-    'origin-popup'
+    'group-data-selected:bg-accent'
   ])('allows the theme class %s', (token) => {
     expect(problems('a.tsx', `const a = <div className='${token}' />`)).toEqual([])
   })

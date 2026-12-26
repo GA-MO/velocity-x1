@@ -1,0 +1,286 @@
+import type { CameraState } from '../stage'
+import { OPENING } from './opening'
+import { createPath, isTall, pointCamera, type ShotKey } from './path'
+import { LAUNCH, SPRINT } from './scenes'
+
+const KEYS: ShotKey[] = [
+  OPENING,
+  { at: 3, turn: -5, rise: 1.5, away: 6.4, span: 1.08 },
+  {
+    at: 7.4,
+    turn: 0,
+    rise: -1.4,
+    away: 9.6,
+    y: 1.02,
+    z: 0.6,
+    fov: 27,
+    span: 1.5,
+    tall: { y: 1.4 }
+  },
+  { at: 10, turn: 5, rise: -1, away: 9.1, y: 0.98, tall: { turn: 1, y: 1.36 } },
+  {
+    at: 13,
+    turn: 46,
+    rise: 2.5,
+    away: 3.5,
+    x: 0.35,
+    y: 0.46,
+    z: 1.75,
+    fov: 36,
+    roll: -0.03,
+    span: 0.95
+  },
+  {
+    at: 15.5,
+    turn: 74,
+    rise: 4,
+    away: 5.6,
+    x: 0.1,
+    y: 0.5,
+    z: 0.5,
+    fov: 36,
+    roll: -0.05,
+    span: 1.7,
+    tall: { turn: 50 }
+  },
+  {
+    at: 19,
+    turn: 90,
+    rise: 9,
+    away: 6.7,
+    x: 0,
+    y: 0.72,
+    z: 0.24,
+    fov: 45,
+    roll: 0,
+    span: 1.7,
+    tall: { turn: 24, rise: 56, away: 5.6, x: 0.62, y: 0.2, z: 0.66, span: 2.42 }
+  },
+  {
+    at: 22,
+    turn: 90,
+    rise: 10,
+    away: 6.6,
+    tall: { turn: 18, rise: 56, away: 5.6, x: 0.62, z: 0.66 }
+  },
+  {
+    at: 25,
+    turn: 34,
+    rise: 57,
+    away: 5.6,
+    y: 0.35,
+    z: 1,
+    fov: 51,
+    roll: -0.42,
+    span: 1.7,
+    tall: { turn: 4, rise: 50, away: 5.6, x: 0, z: 1.75, roll: -0.16 }
+  },
+  {
+    at: 26.4,
+    turn: 42,
+    rise: 55,
+    away: 5.6,
+    roll: -0.42,
+    tall: { turn: 10, rise: 48, away: 5.6, roll: -0.16 }
+  },
+  {
+    at: 29.2,
+    turn: 186,
+    rise: 19,
+    away: 5.8,
+    y: 0.32,
+    z: -2,
+    fov: 36,
+    roll: 0,
+    shift: 0,
+    span: 1.4
+  },
+  { at: 31, turn: 194, rise: 15, away: 5.9, y: 0.4, z: -1.8, span: 1.4 },
+  {
+    at: 35,
+    turn: 132,
+    rise: 12,
+    away: 6.6,
+    y: 0.8,
+    z: -0.2,
+    fov: 37,
+    roll: 0.05,
+    shift: -0.08,
+    span: 1.55,
+    tall: { turn: 152, rise: 18 }
+  },
+  { at: 37.4, turn: 112, rise: 9, away: 6.2, z: -0.3, tall: { turn: 146, rise: 20 } },
+  {
+    at: 40,
+    turn: 109,
+    rise: 9,
+    away: 2.9,
+    x: 0.1,
+    y: 0.98,
+    z: -2.12,
+    fov: 34,
+    roll: 0,
+    shift: -0.12,
+    span: 1
+  },
+  { at: 42.2, turn: 116, rise: 12, away: 2.8 },
+  {
+    at: 45.4,
+    turn: 56,
+    rise: 24,
+    away: 7,
+    x: 0,
+    y: 0.12,
+    z: 0,
+    fov: 34,
+    shift: -0.04,
+    span: 1.75,
+    tall: { turn: 30, rise: 28 }
+  },
+  { at: 48.6, turn: 46, rise: 27, away: 6.7, y: 0.16, tall: { turn: 22, rise: 32 } },
+  {
+    at: 51.4,
+    turn: 30,
+    rise: -4,
+    away: 1.36,
+    x: 0.2,
+    y: 0.36,
+    z: -1.38,
+    fov: 34,
+    shift: -0.16,
+    span: 0.4,
+    tall: { turn: 38, rise: 16, x: 0.16, y: 0.4, span: 0.44 }
+  },
+  { at: 54.4, turn: 56, rise: 1, away: 1.3, tall: { turn: 52, rise: 22, x: 0.16 } },
+  {
+    at: 57,
+    turn: 78,
+    rise: 13,
+    away: 5.2,
+    x: 0,
+    y: 0.72,
+    z: -0.3,
+    fov: 34,
+    shift: 0,
+    span: 1.4,
+    tall: { turn: 40 }
+  },
+  {
+    at: 60.2,
+    turn: 60,
+    rise: 17,
+    away: 5,
+    y: 0.76,
+    z: -0.1,
+    fov: 36,
+    shift: -0.14,
+    span: 1.05,
+    tall: { turn: 22, rise: 40 }
+  },
+  {
+    at: 63.4,
+    turn: 24,
+    rise: 17,
+    away: 2.1,
+    x: 0.22,
+    y: 0.62,
+    z: -0.1,
+    fov: 42,
+    roll: -0.08,
+    span: 0.7,
+    tall: { turn: 14, rise: 26 }
+  },
+  {
+    at: 66.4,
+    turn: 62,
+    rise: 21,
+    away: 2.6,
+    x: 0.1,
+    z: -0.4,
+    roll: -0.05,
+    span: 0.85,
+    tall: { turn: 34, rise: 26 }
+  },
+  {
+    at: 70,
+    turn: 134,
+    rise: 30,
+    away: 5.4,
+    x: 0,
+    y: 0.7,
+    z: 0.1,
+    fov: 34,
+    roll: 0,
+    span: 1.4,
+    tall: { turn: 158, rise: 38 }
+  },
+  { at: 73, turn: 165, rise: 42, away: 3.1, y: 0.8, z: 0.45, fov: 42, shift: -0.18, span: 0.95 },
+  { at: 75.6, turn: 180, rise: 9.5, away: 0.9, y: 0.74, z: 0.78, fov: 62, shift: 0, span: 0.36 },
+  { at: LAUNCH, turn: 180, rise: 9.5, away: 0.88 },
+  { at: LAUNCH + SPRINT - 0.2, turn: 180, rise: 9, away: 0.93, fov: 71, span: 0.42 },
+  { at: 82.6, turn: 181, rise: 25, away: 1.24, y: 0.8, fov: 68, span: 0.56 },
+  { at: 83.8, turn: 184, rise: 14, away: 4.4, y: 0.95, z: 0, fov: 56, shift: -0.06, span: 1.1 },
+  {
+    at: 85.4,
+    turn: 189,
+    rise: 5,
+    away: 6,
+    x: 0.1,
+    y: 1.25,
+    z: 0,
+    fov: 48,
+    shift: -0.16,
+    span: 1.35,
+    tall: { turn: 184, x: 0, y: 1.36, span: 1.55 }
+  },
+  { at: 90, turn: 193, rise: 2, away: 10.5, y: 1.4, fov: 50, tall: { turn: 183, y: 1.5 } },
+  {
+    at: 93,
+    turn: 278,
+    rise: 3,
+    away: 5.4,
+    x: 0,
+    y: 0.7,
+    z: 0.2,
+    fov: 44,
+    roll: 0.05,
+    shift: -0.1,
+    span: 1.5,
+    tall: { y: 1.2 }
+  },
+  {
+    at: 95,
+    turn: 368,
+    rise: -5,
+    away: 8.6,
+    y: 1.42,
+    z: 0,
+    fov: 35,
+    roll: 0,
+    shift: -0.2,
+    tall: { turn: 363, y: 1.6 }
+  },
+  { at: 97.6, turn: 366, rise: -5, away: 8.3, tall: { turn: 361, y: 1.6 } },
+  {
+    at: 101.4,
+    turn: 404,
+    rise: 3.4,
+    away: 13,
+    x: -0.4,
+    y: 2.2,
+    z: -0.6,
+    fov: 28,
+    shift: -0.2,
+    span: 3.6,
+    tall: { y: 3.2, span: 3.2 }
+  },
+  { at: 105, turn: 412, rise: 3, away: 14.2, tall: { y: 3.2 } },
+  { at: 106.8, turn: 390, rise: 5, away: 9, x: 0, y: 0.7, z: 0, fov: 30, shift: 0, span: 2.6 },
+  { at: 112, turn: 395, rise: 7, away: 7.8, x: 0, y: 0.52, z: 0.1, fov: 30, span: 2.6 }
+]
+
+const wide = createPath(KEYS, false)
+const tall = createPath(KEYS, true)
+
+export const aimCamera = (camera: CameraState, time: number, aspect: number) =>
+  pointCamera(camera, (isTall(aspect) ? tall : wide)(time), aspect)

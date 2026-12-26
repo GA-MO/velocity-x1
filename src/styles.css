@@ -1,20 +1,45 @@
 @import 'tailwindcss';
 @import './theme.css';
 
-@utility min-w-anchor {
-  min-width: var(--anchor-width);
+@custom-variant short (@media (height < 28rem));
+
+@utility h-glass {
+  height: calc(100svh - env(safe-area-inset-bottom));
+
+  @variant short {
+    height: calc(100dvh - env(safe-area-inset-bottom));
+  }
 }
 
-@utility max-h-available {
-  max-height: var(--available-height);
+@utility clip-slant {
+  clip-path: polygon(0.75em 0, 100% 0, calc(100% - 0.75em) 100%, 0 100%);
 }
 
-@utility origin-popup {
-  transform-origin: var(--transform-origin);
+@utility fill-sector {
+  transform: scaleX(var(--fill, 0));
+  transform-origin: 0 50%;
+}
+
+@utility ruler {
+  background-image:
+    linear-gradient(90deg, var(--color-fg) 0 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-fg-subtle) 0 1px, transparent 1px);
+  background-size:
+    60px 14px,
+    12px 7px;
+  background-repeat: repeat-x;
+  background-position:
+    var(--ruler, 0) 100%,
+    var(--ruler, 0) 100%;
 }
 
 @layer base {
   html {
     @apply bg-canvas font-sans text-fg antialiased;
+    scrollbar-color: var(--gunmetal) var(--carbon);
+  }
+
+  ::selection {
+    @apply bg-accent text-accent-fg;
   }
 }
